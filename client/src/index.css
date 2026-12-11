@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #7ec8f7;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px),
+    radial-gradient(circle at 88% 32%, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px),
+    radial-gradient(circle at 30% 85%, rgba(255, 255, 255, 0.25) 0 2px, transparent 3px);
+  background-size: 180px 180px;
+  color: #1c2b39;
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+img {
+  user-select: none;
+}
+
+.btn-primary {
+  @apply inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#ffd93d] px-6 py-3 text-base font-bold text-[#1c2b39] shadow-md transition hover:brightness-95 active:scale-[0.98];
+}
+
+.btn-ghost {
+  @apply inline-flex min-h-[44px] items-center justify-center rounded-full border-2 border-[#1c2b39] bg-white px-6 py-3 text-base font-bold transition hover:bg-[#e3f3fd] active:scale-[0.98];
+}
+
+.card {
+  @apply rounded-[1.75rem] bg-white p-5 shadow-[0_10px_30px_rgba(28,43,57,0.10)];
+}
+
+.chip {
+  @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border-2 border-transparent bg-white px-4 py-2 text-sm font-bold;
+}
+
+.chip-active {
+  @apply border-[#1c2b39] bg-[#ffd93d];
+}
+
+.input {
+  @apply w-full min-h-[44px] rounded-2xl border-2 border-[#dbe9f5] bg-white px-4 py-2.5 text-base outline-none focus:border-[#3aa7ec];
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}

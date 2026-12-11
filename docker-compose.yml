@@ -1,0 +1,21 @@
+services:
+  mioo:
+    build: .
+    container_name: mioo
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - ADMIN_USER=${ADMIN_USER:-admin}
+      - ADMIN_PASS=${ADMIN_PASS:-}
+      - JWT_SECRET=${JWT_SECRET:-}
+      - DATABASE_PATH=/app/server/data/mioo.db
+      - UPLOAD_DIR=/app/server/uploads
+    volumes:
+      - mioo-data:/app/server/data
+      - mioo-uploads:/app/server/uploads
+    restart: unless-stopped
+
+volumes:
+  mioo-data:
+  mioo-uploads:
