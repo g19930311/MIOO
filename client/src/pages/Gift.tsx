@@ -31,6 +31,7 @@ export default function Gift() {
   const [flip, setFlip] = useState(false);
   const [claimCode, setClaimCode] = useState('');
   const [claimResult, setClaimResult] = useState('');
+  const [paymentLink, setPaymentLink] = useState('');
 
   const bundle = GIFT_BUNDLES.find((b) => b.id === bundleId) ?? GIFT_BUNDLES[1];
   const amount = promoApplied ? Math.round(bundle.price * 0.8) : bundle.price;
@@ -43,8 +44,9 @@ export default function Gift() {
         cardType, bundleId, toName, fromName, email, message, sendAt, payMethod,
         promoCode: promoApplied ? PROMO_CODE : '',
       });
-      setGiftCode(data.code);
-      setStep(4);
+      if (data.checkoutUrl) window.location.href = data.checkoutUrl;
+      if (data.codeUrl) setPaymentLink(data.codeUrl);
+      setError('支付订单已创建。完成支付后，礼品码才会生成并可领取。');
     } catch (e) {
       setError(e instanceof Error ? e.message : '下单失败');
     } finally {
@@ -132,7 +134,7 @@ export default function Gift() {
                 <div className="mt-3 flex gap-2">
                   <button onClick={() => setStep(2)} className="btn-ghost flex-1">上一步</button>
                   <button onClick={handlePay} disabled={busy} className="btn-primary flex-1 disabled:opacity-60">
-                    {busy ? '生成礼品码中…' : `支付 ${fmt(amount)} 并生成礼品码`}
+                    {busy ? '创建支付订单中…' : `支付 ${fmt(amount)} 并生成礼品码`}
                   </button>
                 </div>
               </div>
@@ -183,10 +185,11 @@ export default function Gift() {
               <p className="mt-2 text-xs text-[#1c2b39]/60">收款人：待设置（商户接入后正式收款）</p>
               {step === 3 && (
                 <button onClick={handlePay} disabled={busy} className="btn-primary mt-3 w-full disabled:opacity-60">
-                  {busy ? '生成礼品码中…' : `支付 ${fmt(amount)} 并生成礼品码`}
+                  {busy ? '创建支付订单中…' : `支付 ${fmt(amount)} 并生成礼品码`}
                 </button>
               )}
               {error && <p className="mt-2 rounded-2xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+              {paymentLink && <p className="mt-2 break-all rounded-2xl bg-[#e3f3fd] p-3 text-sm">请使用微信扫描或打开支付链接：<a className="text-blue-700 underline" href={paymentLink} target="_blank" rel="noreferrer">{paymentLink}</a></p>}
             </div>
 
             <div className="card">

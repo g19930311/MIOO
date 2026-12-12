@@ -1,7 +1,5 @@
 // MIOO 后端：Express + SQLite。
 // 提供站点内容、价格、FAQ、评价、礼品订单与后台管理 API；生产模式下同时托管前端构建产物。
-// 支付说明：POST /api/checkout 目前为流程演示（返回待支付状态，收款人「待设置」）。
-// 正式接入支付宝 / 微信支付商户后，在该接口内调用对应 SDK 即可。
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
@@ -13,6 +11,8 @@ const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const db = require('./db');
 const { seed } = require('./seed');
+const { configured, createPayment, verifyAlipayNotify, verifyWechatNotify, decryptWechatResource } = require('./payment');
+const { getClientId, credits: aiCredits, generate: generateAi } = require('./ai');
 
 const PORT = Number(process.env.PORT || 4000);
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
@@ -25,7 +25,11 @@ seed(db);
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({
+  limit: '12mb',
+  verify: (req, res, buffer) => { req.rawBody = buffer.toString('utf8'); },
+}));
+app.use(express.urlencoded({ extended: false }));
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 // ---- 工具 ----
@@ -72,7 +76,26 @@ app.get('/api/images', (req, res) => {
   res.json(db.prepare('SELECT slot, label, file FROM image_slots ORDER BY rowid').all());
 });
 
-// 创建礼品订单，返回礼品码。金额按后端价格表重新计算，不信任前端传来的金额。
+function newOrderId() {
+  return `MIOO-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+}
+
+function markPaid(orderId, providerTradeNo) {
+  const tx = db.transaction(() => {
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+    if (!order) throw new Error('本地订单不存在');
+    if (order.status === 'paid') return order;
+    db.prepare("UPDATE orders SET status = 'paid', provider_trade_no = ?, paid_at = datetime('now', 'localtime'), updated_at = datetime('now', 'localtime') WHERE id = ? AND status = 'pending_payment'").run(providerTradeNo || '', orderId);
+    if (order.kind === 'gift') {
+      const gift = db.prepare("SELECT id, code FROM gift_orders WHERE payment_order_id = ? AND status IN ('pending_payment', 'created')").get(orderId);
+      if (gift) db.prepare("UPDATE gift_orders SET code = ?, status = 'paid' WHERE id = ?").run(gift.code || giftCode(), gift.id);
+    }
+    return db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+  });
+  return tx();
+}
+
+// 创建礼品订单，支付成功后才生成礼品码。
 app.post('/api/gift-orders', (req, res) => {
   const { cardType, bundleId, toName, fromName, email, message, sendAt, payMethod, promoCode } = req.body || {};
   const content = getContent();
@@ -83,23 +106,29 @@ app.post('/api/gift-orders', (req, res) => {
   if (promoCode && String(promoCode).trim().toUpperCase() === String(content.promo_code || 'GIFT20').toUpperCase()) {
     amount = Math.round(amount * (1 - (content.promo_discount ?? 0.2)));
   }
-  const code = giftCode();
+  if (!['alipay', 'wechat'].includes(payMethod)) return res.status(400).json({ error: '请选择支付方式' });
+  const paymentOrderId = newOrderId();
   const info = db.prepare(
-    `INSERT INTO gift_orders (code, card_type, size, bundle, amount, to_name, from_name, email, message, send_at, pay_method)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(code, cardType, bundle.name, bundle.name, amount, toName || '', fromName || '', email || '', message || '', sendAt || '', payMethod || '');
-  res.json({ ok: true, code, amount, orderId: info.lastInsertRowid });
+    `INSERT INTO gift_orders (code, card_type, size, bundle, amount, to_name, from_name, email, message, send_at, pay_method, status, payment_order_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_payment', ?)`,
+  ).run('', cardType, bundle.name, bundle.name, amount, toName || '', fromName || '', email || '', message || '', sendAt || '', payMethod, paymentOrderId);
+  db.prepare(`INSERT INTO orders (id, kind, status, provider, amount, subject, description) VALUES (?, 'gift', 'pending_payment', ?, ?, ?, ?)`).run(paymentOrderId, payMethod, amount, `MIOO 礼品卡 · ${bundle.name}`, message || 'MIOO 礼品卡订单');
+  createPayment({ method: payMethod, outTradeNo: paymentOrderId, amount: amount * 100, subject: `MIOO 礼品卡 · ${bundle.name}`, description: message || 'MIOO 礼品卡订单' })
+    .then((payment) => res.json({ ok: true, amount, orderId: info.lastInsertRowid, paymentOrderId, ...payment }))
+    .catch((error) => {
+      db.prepare("UPDATE orders SET status = 'payment_error', updated_at = datetime('now', 'localtime') WHERE id = ?").run(paymentOrderId);
+      res.status(503).json({ error: error.message });
+    });
 });
 
 // 收礼人凭礼品码领取查询。
 app.get('/api/gift-orders/:code', (req, res) => {
-  const row = db.prepare('SELECT code, card_type, bundle, amount, to_name, from_name, message, status, created_at FROM gift_orders WHERE code = ?').get(req.params.code.toUpperCase());
+  const row = db.prepare("SELECT code, card_type, bundle, amount, to_name, from_name, message, status, created_at FROM gift_orders WHERE code = ? AND status IN ('paid', 'claimed')").get(req.params.code.toUpperCase());
   if (!row) return res.status(404).json({ error: '礼品码不存在，请检查后重试' });
   res.json(row);
 });
 
-// 结算（流程演示）：返回应付金额与「待设置」收款提示，不发起真实扣款。
-// 正式接入时，在此处调用支付宝 / 微信支付 SDK 创建订单并返回支付链接 / 二维码。
+// 创建真实支付订单。商户未配置时明确失败，不返回演示支付结果。
 app.post('/api/checkout', (req, res) => {
   const { size, quantity, promoCode, payMethod } = req.body || {};
   const content = getContent();
@@ -108,14 +137,84 @@ app.post('/api/checkout', (req, res) => {
   const qty = Math.max(1, Math.min(10, Number(quantity) || 1));
   let amount = unit * qty;
   if (promoCode && String(promoCode).trim().toUpperCase() === 'GIFT20') amount = Math.round(amount * 0.8);
-  res.json({
-    ok: true,
-    amount,
-    payMethod: payMethod || 'alipay',
-    payee: '待设置',
-    demo: true,
-    note: '支付为流程演示，收款商户尚未接入，收款人待设置。',
-  });
+  if (!['alipay', 'wechat'].includes(payMethod)) return res.status(400).json({ error: '请选择支付方式' });
+  const paymentOrderId = newOrderId();
+  db.prepare(`INSERT INTO orders (id, kind, status, provider, amount, subject, description) VALUES (?, 'custom', 'pending_payment', ?, ?, ?, ?)`)
+    .run(paymentOrderId, payMethod, amount * 100, `MIOO ${size} 定制玩偶`, `MIOO ${size} 定制玩偶 ×${qty}`);
+  createPayment({ method: payMethod, outTradeNo: paymentOrderId, amount: amount * 100, subject: `MIOO ${size} 定制玩偶`, description: `MIOO ${size} 定制玩偶 ×${qty}` })
+    .then((payment) => res.json({ ok: true, amount, payMethod, paymentOrderId, ...payment }))
+    .catch((error) => {
+      db.prepare("UPDATE orders SET status = 'payment_error', updated_at = datetime('now', 'localtime') WHERE id = ?").run(paymentOrderId);
+      res.status(503).json({ error: error.message });
+    });
+});
+
+app.get('/api/payments/:provider/status/:orderId', (req, res) => {
+  const row = db.prepare('SELECT id, status, amount, provider, paid_at FROM orders WHERE id = ?').get(req.params.orderId);
+  if (!row) return res.status(404).json({ error: '订单不存在' });
+  res.json(row);
+});
+
+app.post('/api/payments/alipay/notify', (req, res) => {
+  try {
+    if (!verifyAlipayNotify(req.body)) return res.status(400).send('failure');
+    if (req.body.trade_status !== 'TRADE_SUCCESS' && req.body.trade_status !== 'TRADE_FINISHED') return res.send('success');
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.body.out_trade_no);
+    if (!order || Number(req.body.total_amount) !== Number((order.amount / 100).toFixed(2))) return res.status(400).send('failure');
+    markPaid(order.id, req.body.trade_no);
+    res.send('success');
+  } catch (error) {
+    console.error('支付宝回调处理失败:', error.message);
+    res.status(500).send('failure');
+  }
+});
+
+app.post('/api/payments/wechat/notify', async (req, res) => {
+  try {
+    const rawBody = req.rawBody || JSON.stringify(req.body);
+    const ok = await verifyWechatNotify({ headers: req.headers, rawBody });
+    if (!ok) return res.status(400).json({ code: 'FAIL', message: '验签失败' });
+    const resource = decryptWechatResource(req.body.resource);
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(resource.out_trade_no);
+    if (!order || resource.mchid !== process.env.WECHAT_MCH_ID || resource.trade_state !== 'SUCCESS' || Number(resource.amount?.total) !== order.amount) {
+      return res.status(400).json({ code: 'FAIL', message: '订单校验失败' });
+    }
+    markPaid(order.id, resource.transaction_id);
+    res.status(200).end();
+  } catch (error) {
+    console.error('微信支付回调处理失败:', error.message);
+    res.status(500).json({ code: 'FAIL', message: '处理失败' });
+  }
+});
+
+const aiUpload = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
+app.get('/api/ai/credits', (req, res) => {
+  try {
+    const clientId = getClientId(req.headers['x-mioo-client-id']);
+    res.json(aiCredits(db, clientId));
+  } catch (error) { res.status(400).json({ error: error.message }); }
+});
+app.get('/api/ai/generations/:id', (req, res) => {
+  try {
+    const clientId = getClientId(req.headers['x-mioo-client-id']);
+    const row = db.prepare('SELECT id, status, result_file, revised_prompt, error, created_at, updated_at FROM ai_generations WHERE id = ? AND client_id = ?').get(req.params.id, clientId);
+    if (!row) return res.status(404).json({ error: '生成记录不存在' });
+    res.json(row);
+  } catch (error) { res.status(400).json({ error: error.message }); }
+});
+app.post('/api/ai/generate', aiUpload.single('image'), async (req, res) => {
+  try {
+    const clientId = getClientId(req.headers['x-mioo-client-id']);
+    const result = await generateAi({ db, clientId, description: req.body.description, file: req.file });
+    res.json({ ok: true, ...result });
+  } catch (error) {
+    const status = /额度不足|缺少有效|未配置/.test(error.message) ? 400 : 502;
+    res.status(status).json({ error: error.message || 'AI 生成失败' });
+  }
 });
 
 // ---- 后台接口 ----

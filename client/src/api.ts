@@ -30,7 +30,7 @@ export async function createGiftOrder(payload: Record<string, unknown>) {
   });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || '下单失败');
-  return data as { ok: boolean; code: string; amount: number; orderId: number };
+  return data as { ok: boolean; code?: string; amount: number; orderId: number; paymentOrderId: string; provider: 'alipay' | 'wechat'; checkoutUrl?: string; codeUrl?: string };
 }
 
 export async function claimGift(code: string) {
@@ -49,6 +49,36 @@ export async function checkout(payload: Record<string, unknown>) {
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || '结算失败');
   return data;
+}
+
+function aiClientId() {
+  let id = localStorage.getItem('mioo_ai_client_id');
+  if (!id) {
+    id = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+    localStorage.setItem('mioo_ai_client_id', id);
+  }
+  return id;
+}
+
+export async function fetchAiCredits() {
+  const r = await fetch('/api/ai/credits', { headers: { 'X-MIOO-Client-Id': aiClientId() } });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || '读取 AI 额度失败');
+  return data as { credits: number; total_generated: number };
+}
+
+export async function generateAiPreview(file: File | null, description: string) {
+  const fd = new FormData();
+  if (file) fd.append('image', file);
+  fd.append('description', description);
+  const r = await fetch('/api/ai/generate', {
+    method: 'POST',
+    headers: { 'X-MIOO-Client-Id': aiClientId() },
+    body: fd,
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || 'AI 生成失败');
+  return data as { ok: boolean; id: string; status: string; file: string; credits: { credits: number; total_generated: number } };
 }
 
 function authHeaders(): Record<string, string> {

@@ -61,6 +61,45 @@ CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending_payment',
+  provider TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  subject TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  provider_trade_no TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  paid_at TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_trade_no
+  ON orders(provider, provider_trade_no)
+  WHERE provider_trade_no <> '';
+CREATE TABLE IF NOT EXISTS ai_accounts (
+  client_id TEXT PRIMARY KEY,
+  credits INTEGER NOT NULL DEFAULT 0,
+  total_generated INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE TABLE IF NOT EXISTS ai_generations (
+  id TEXT PRIMARY KEY,
+  client_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  model TEXT NOT NULL,
+  credits_cost INTEGER NOT NULL,
+  result_file TEXT NOT NULL DEFAULT '',
+  revised_prompt TEXT NOT NULL DEFAULT '',
+  error TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_ai_generations_client ON ai_generations(client_id, created_at DESC);
 `);
+
+try { db.exec("ALTER TABLE gift_orders ADD COLUMN payment_order_id TEXT NOT NULL DEFAULT ''"); } catch {}
 
 module.exports = db;
