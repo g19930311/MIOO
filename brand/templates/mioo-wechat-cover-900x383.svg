@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="383" viewBox="0 0 900 383">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F8F7FD"/><stop offset=".55" stop-color="#E9E5FF"/><stop offset="1" stop-color="#CFE0F8"/></linearGradient><linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#A978FB"/><stop offset=".5" stop-color="#5C71F4"/><stop offset="1" stop-color="#43B9E8"/></linearGradient></defs>
+  <rect width="900" height="383" fill="url(#bg)"/><circle cx="780" cy="-24" r="180" fill="url(#accent)" opacity=".22"/><circle cx="36" cy="386" r="170" fill="#D9C7F4" opacity=".55"/>
+  <path d="M0 0h276C230 76 136 111 0 122Z" fill="#A978FB" opacity=".13"/><path d="M620 383h280V270c-90 44-172 57-280 113Z" fill="#43B9E8" opacity=".13"/>
+  <g fill="#3A1F6B"><path d="M704 116l8 22 22 8-22 8-8 22-8-22-22-8 22-8z"/><path d="M125 285l6 17 17 6-17 6-6 17-6-17-17-6 17-6z"/></g>
+  <text x="78" y="160" fill="#3A1F6B" font-family="Plus Jakarta Sans,Inter,Arial,sans-serif" font-size="64" font-weight="800" letter-spacing="6">MIOO</text><text x="82" y="208" fill="#3A1F6B" font-family="Noto Sans SC,Microsoft YaHei,sans-serif" font-size="24" font-weight="700" letter-spacing="7">米欧 · 照片定制玩偶</text>
+  <text x="82" y="286" fill="#3A1F6B" font-family="Noto Sans SC,Microsoft YaHei,sans-serif" font-size="30" font-weight="700">把珍惜的样子，做成陪伴。</text><text x="82" y="325" fill="#3A1F6B" opacity=".7" font-family="Noto Sans SC,Microsoft YaHei,sans-serif" font-size="17">替换成栏目名 / 活动主题 / 节日祝福</text>
+  <rect x="710" y="267" width="128" height="42" rx="21" fill="#3A1F6B"/><text x="774" y="294" text-anchor="middle" fill="#fff" font-family="Noto Sans SC,Microsoft YaHei,sans-serif" font-size="15">替换 CTA</text>
+</svg>
