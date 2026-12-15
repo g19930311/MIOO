@@ -93,6 +93,16 @@ PORT=4000 ADMIN_USER=admin ADMIN_PASS=<强密码> JWT_SECRET=<随机长字符串
 
 正式启用前需要配置 `PUBLIC_BASE_URL`、支付宝应用私钥与公钥、微信支付 V3 商户证书与 APIv3 密钥，并在对应商户平台登记 HTTPS 回调地址。没有完整商户配置时，`POST /api/checkout` 和礼品下单接口会返回配置错误，不会生成演示支付结果。
 
+## 模拟支付（仅演示 / 测试）
+
+在未申请到真实商户号之前，可用模拟支付完整走通下单流程：
+
+1. `.env` 里设置 `MOCK_PAYMENT=true`（默认 `false`，`.env.example` 里也是 `false`）。
+2. 未配置真实商户密钥时，下单接口不再报错，而是返回 `{ mock: true, mockToken }`；前端弹出“模拟支付收银台”，点“模拟支付成功”即调用 `POST /api/mock-pay/confirm`，服务端用现有的幂等逻辑把订单标为已支付，礼品码随之生成（与真实支付回调同一条路径）。
+3. 已配置真实商户密钥时，模拟开关不起作用，始终走真实支付。
+4. **生产环境硬拦截**：`NODE_ENV=production` 时即使误开 `MOCK_PAYMENT` 也直接拒绝模拟支付。模拟订单在数据库 `orders.is_mock` 打标记，后台列表显示「模拟单」，不计入真实订单。模拟凭证（`mockToken`）只在服务端校验，不应泄露给无关人员。
+5. 订单/礼品码公开查询有 IP 限流（同一 IP 10 分钟最多 20 次），查不到统一报错；后台制作状态只能往前推进，填了快递单号才能置已发货。
+
 AI 生成使用服务端 OpenAI Images API。照片使用图片编辑接口，文字描述使用图片生成接口。每个客户端默认获得 `AI_FREE_CREDITS` 次额度，每次生成先扣除额度；生成失败会自动退回。生成文件保存在 `AI_STORAGE_DIR` 或上传目录的 `generations` 子目录，记录保存在 `ai_generations` 表。
 
 ## 目录结构

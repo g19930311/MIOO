@@ -44,6 +44,17 @@ function getWechat() {
   return wechat;
 }
 
+function mockEnabled() {
+  // 模拟支付开关：仅本地演示 / 测试用。
+  // 生产环境硬拦截：NODE_ENV=production 时即使误开 MOCK_PAYMENT 也直接拒绝。
+  if (process.env.NODE_ENV === 'production') return false;
+  return process.env.MOCK_PAYMENT === 'true';
+}
+
+function newMockToken() {
+  return crypto.randomBytes(16).toString('hex');
+}
+
 function configured(method) {
   if (method === 'alipay') return Boolean(process.env.ALIPAY_APP_ID && process.env.ALIPAY_PRIVATE_KEY && process.env.ALIPAY_PUBLIC_KEY);
   if (method === 'wechat') return Boolean(process.env.WECHAT_APP_ID && process.env.WECHAT_MCH_ID && process.env.WECHAT_SERIAL_NO && process.env.WECHAT_API_V3_KEY && (process.env.WECHAT_PRIVATE_KEY || process.env.WECHAT_PRIVATE_KEY_PATH) && (process.env.WECHAT_PUBLIC_KEY || process.env.WECHAT_PUBLIC_KEY_PATH));
@@ -56,7 +67,12 @@ function paymentNotifyUrl(method) {
 }
 
 async function createPayment({ method, outTradeNo, amount, subject, description }) {
-  if (!configured(method)) throw new Error(`${method === 'alipay' ? '支付宝' : '微信支付'}商户配置未完成`);
+  if (!configured(method)) {
+    // 未配置真实商户密钥：模拟支付开启时返回模拟凭证，不抛错；
+    // 模拟支付关闭时保持原有报错不变。
+    if (mockEnabled()) return { mock: true, mockToken: newMockToken(), provider: method };
+    throw new Error(`${method === 'alipay' ? '支付宝' : '微信支付'}商户配置未完成`);
+  }
   if (!Number.isInteger(amount) || amount <= 0) throw new Error('支付金额无效');
 
   if (method === 'alipay') {
@@ -110,4 +126,4 @@ function decryptWechatResource(resource) {
   return getWechat().decipher_gcm(resource.ciphertext, resource.associated_data, resource.nonce, process.env.WECHAT_API_V3_KEY);
 }
 
-module.exports = { configured, createPayment, verifyAlipayNotify, verifyWechatNotify, decryptWechatResource };
+module.exports = { configured, createPayment, verifyAlipayNotify, verifyWechatNotify, decryptWechatResource, mockEnabled, newMockToken };

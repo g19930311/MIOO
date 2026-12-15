@@ -6,7 +6,7 @@ const NAV: { id: View; label: string }[] = [
   { id: 'gift', label: '送礼物' },
 ];
 
-export default function Header({ view, go }: { view: View; go: (v: View) => void }) {
+export default function Header({ view, go, onOrderStatus }: { view: View; go: (v: View) => void; onOrderStatus: () => void }) {
   return (
     <header className="sticky top-0 z-40 bg-[#7ec8f7]/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4">
@@ -27,6 +27,9 @@ export default function Header({ view, go }: { view: View; go: (v: View) => void
               {n.label}
             </button>
           ))}
+          <button onClick={onOrderStatus} className="min-h-[44px] rounded-full px-3 py-2 text-sm font-bold text-[#1c2b39]/70 hover:bg-white/60">
+            查订单
+          </button>
           <button onClick={() => go('admin')} className="min-h-[44px] rounded-full px-3 py-2 text-sm font-bold text-[#1c2b39]/70 hover:bg-white/60">
             后台管理
           </button>
@@ -41,6 +44,9 @@ export default function Header({ view, go }: { view: View; go: (v: View) => void
             {n.label}
           </button>
         ))}
+        <button onClick={onOrderStatus} className="chip shrink-0">
+          查订单
+        </button>
         <button onClick={() => go('admin')} className="chip shrink-0">
           后台管理
         </button>

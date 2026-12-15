@@ -101,5 +101,12 @@ CREATE INDEX IF NOT EXISTS idx_ai_generations_client ON ai_generations(client_id
 `);
 
 try { db.exec("ALTER TABLE gift_orders ADD COLUMN payment_order_id TEXT NOT NULL DEFAULT ''"); } catch {}
+try { db.exec("ALTER TABLE gift_orders ADD COLUMN phone TEXT NOT NULL DEFAULT ''"); } catch {}
+try { db.exec("ALTER TABLE orders ADD COLUMN production_status TEXT NOT NULL DEFAULT 'pending_production'"); } catch {}
+try { db.exec("ALTER TABLE orders ADD COLUMN tracking_no TEXT NOT NULL DEFAULT ''"); } catch {}
+try { db.exec("ALTER TABLE orders ADD COLUMN mock_token TEXT NOT NULL DEFAULT ''"); } catch {}
+try { db.exec("ALTER TABLE orders ADD COLUMN is_mock INTEGER NOT NULL DEFAULT 0"); } catch {}
+// 历史模拟单回填标记：发过模拟凭证的订单都算模拟单。
+try { db.exec("UPDATE orders SET is_mock = 1 WHERE mock_token <> '' AND is_mock = 0"); } catch {}
 
 module.exports = db;

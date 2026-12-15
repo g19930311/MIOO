@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
-  adminChangeAccount, adminGiftOrders, adminLogin, adminMe, adminResetImage,
-  adminSaveContent, adminSaveFaqs, adminSaveReviews, adminUploadImage, fetchContent, fetchImageSlots,
+  adminChangeAccount, adminGiftOrders, adminLogin, adminMe, adminOrders, adminResetImage,
+  adminSaveContent, adminSaveFaqs, adminSaveReviews, adminUpdateProduction, adminUploadImage, fetchContent, fetchImageSlots,
 } from '../api';
 
 type Tab = 'content' | 'images' | 'orders' | 'account';
+
+const PRODUCTION_LABELS: Record<string, string> = { pending_production: '待制作', producing: '制作中', shipped: '已发货', completed: '已完成' };
+const PRODUCTION_OPTIONS = Object.entries(PRODUCTION_LABELS);
+const PAY_LABELS: Record<string, string> = { pending_payment: '待支付', paid: '已支付', payment_error: '支付失败' };
 
 export default function Admin() {
   const [loggedIn, setLoggedIn] = useState(false);
@@ -23,6 +27,8 @@ export default function Admin() {
   const [faqsText, setFaqsText] = useState('');
   const [reviewsText, setReviewsText] = useState('');
   const [orders, setOrders] = useState<any[]>([]);
+  const [allOrders, setAllOrders] = useState<any[]>([]);
+  const [prodEdits, setProdEdits] = useState<Record<string, { status: string; tracking: string }>>({});
   const [slots, setSlots] = useState<{ slot: string; label: string; file: string }[]>([]);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newUsername, setNewUsername] = useState('');
@@ -41,6 +47,21 @@ export default function Admin() {
     }
     setSlots(await fetchImageSlots());
     try { setOrders(await adminGiftOrders()); } catch { /* 未登录时忽略 */ }
+    try { setAllOrders(await adminOrders()); } catch { /* 未登录时忽略 */ }
+  }
+
+  async function saveProduction(o: any) {
+    const edit = prodEdits[o.id];
+    if (!edit) return;
+    setErr(''); setMsg('');
+    try {
+      await adminUpdateProduction(o.id, edit.status, edit.tracking);
+      setAllOrders(await adminOrders());
+      setOrders(await adminGiftOrders());
+      setMsg(`订单 ${o.id} 制作状态已保存。`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '保存失败');
+    }
   }
 
   useEffect(() => {
@@ -197,22 +218,75 @@ export default function Admin() {
       )}
 
       {tab === 'orders' && (
-        <div className="card mt-4 overflow-x-auto">
-          {orders.length === 0 ? (
-            <p className="text-sm text-[#1c2b39]/60">还没有礼品订单。有人下单后会出现在这里。</p>
-          ) : (
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead><tr className="border-b"><th className="py-2">礼品码</th><th>套装</th><th>金额</th><th>收礼人</th><th>状态</th><th>下单时间</th></tr></thead>
-              <tbody>
-                {orders.map((o) => (
-                  <tr key={o.id} className="border-b">
-                    <td className="py-2 font-bold">{o.code}</td><td>{o.bundle}</td><td>¥{o.amount}</td>
-                    <td>{o.to_name || '-'}</td><td>{o.status}</td><td>{o.created_at}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+        <div className="mt-4 space-y-5">
+          <div className="card overflow-x-auto">
+            <p className="font-black">礼品订单</p>
+            {orders.length === 0 ? (
+              <p className="mt-2 text-sm text-[#1c2b39]/60">还没有礼品订单。有人下单后会出现在这里。</p>
+            ) : (
+              <table className="mt-2 w-full min-w-[760px] text-left text-sm">
+                <thead><tr className="border-b"><th className="py-2">礼品码</th><th>套装</th><th>金额</th><th>收礼人</th><th>支付状态</th><th>制作状态</th><th>快递单号</th><th>下单时间</th></tr></thead>
+                <tbody>
+                  {orders.map((o) => (
+                    <tr key={o.id} className="border-b">
+                      <td className="py-2 font-bold">{o.code || '-'}</td><td>{o.bundle}</td><td>¥{o.amount}</td>
+                      <td>{o.to_name || '-'}</td><td>{PAY_LABELS[o.pay_status] || o.pay_status || o.status}{o.is_mock ? <span className="ml-1 rounded-full bg-[#ffd93d] px-2 py-0.5 text-xs font-black">模拟单</span> : null}</td>
+                      <td>{PRODUCTION_LABELS[o.production_status] || '待制作'}</td><td>{o.tracking_no || '-'}</td><td>{o.created_at}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className="card overflow-x-auto">
+            <p className="font-black">全部订单（定制 + 礼品）</p>
+            <p className="mt-1 text-xs text-[#1c2b39]/60">改制作状态、填快递单号后点保存，前台“查订单”就能看到。</p>
+            {allOrders.length === 0 ? (
+              <p className="mt-2 text-sm text-[#1c2b39]/60">还没有订单。</p>
+            ) : (
+              <table className="mt-2 w-full min-w-[860px] text-left text-sm">
+                <thead><tr className="border-b"><th className="py-2">订单号</th><th>类型</th><th>商品</th><th>金额</th><th>支付状态</th><th>制作状态</th><th>快递单号</th><th></th></tr></thead>
+                <tbody>
+                  {allOrders.map((o) => {
+                    const edit = prodEdits[o.id] ?? { status: o.production_status || 'pending_production', tracking: o.tracking_no || '' };
+                    const amountYuan = o.kind === 'gift' ? o.amount : Math.round(o.amount / 100);
+                    return (
+                      <tr key={o.id} className="border-b align-top">
+                        <td className="max-w-[180px] break-all py-2 text-xs">{o.id}</td>
+                        <td className="py-2">{o.kind === 'gift' ? '礼品' : '定制'}</td>
+                        <td className="py-2">{o.kind === 'gift' ? (o.gift_bundle || o.subject) : o.subject}</td>
+                        <td className="py-2">¥{amountYuan}</td>
+                        <td className="py-2">{PAY_LABELS[o.status] || o.status}{o.is_mock ? <span className="ml-1 rounded-full bg-[#ffd93d] px-2 py-0.5 text-xs font-black">模拟单</span> : null}</td>
+                        <td className="py-2">
+                          <select
+                            value={edit.status}
+                            onChange={(e) => setProdEdits((prev) => ({ ...prev, [o.id]: { ...edit, status: e.target.value } }))}
+                            className="h-11 rounded-full border-2 border-[#dbe9f5] bg-white px-2 text-sm font-bold"
+                          >
+                            {PRODUCTION_OPTIONS.map(([v, label]) => (
+                              <option key={v} value={v}>{label}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="py-2">
+                          <input
+                            value={edit.tracking}
+                            onChange={(e) => setProdEdits((prev) => ({ ...prev, [o.id]: { ...edit, tracking: e.target.value } }))}
+                            placeholder="快递单号"
+                            className="input !h-11 !min-h-[44px] !w-[150px] !py-1"
+                          />
+                        </td>
+                        <td className="py-2">
+                          <button onClick={() => saveProduction(o)} className="btn-primary !px-4 !py-2 text-sm">保存</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
         </div>
       )}
 

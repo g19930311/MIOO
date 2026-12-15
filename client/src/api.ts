@@ -30,7 +30,7 @@ export async function createGiftOrder(payload: Record<string, unknown>) {
   });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || '下单失败');
-  return data as { ok: boolean; code?: string; amount: number; orderId: number; paymentOrderId: string; provider: 'alipay' | 'wechat'; checkoutUrl?: string; codeUrl?: string };
+  return data as { ok: boolean; code?: string; amount: number; orderId: number; paymentOrderId: string; provider: 'alipay' | 'wechat'; checkoutUrl?: string; codeUrl?: string; mock?: boolean; mockToken?: string };
 }
 
 export async function claimGift(code: string) {
@@ -48,7 +48,43 @@ export async function checkout(payload: Record<string, unknown>) {
   });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || '结算失败');
-  return data;
+  return data as { ok: boolean; amount: number; payMethod: string; paymentOrderId: string; checkoutUrl?: string; codeUrl?: string; mock?: boolean; mockToken?: string };
+}
+
+// 模拟支付确认：仅 MOCK_PAYMENT=true 的演示环境可用。
+export async function confirmMockPay(paymentOrderId: string, mockToken: string) {
+  const r = await fetch('/api/mock-pay/confirm', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paymentOrderId, mockToken }),
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || '模拟支付确认失败');
+  return data as { ok: boolean; alreadyPaid?: boolean; orderId: string; kind: string; status: string; amount: number; giftCode?: string };
+}
+
+export interface OrderStatusResult {
+  orderId: string;
+  kind: string;
+  name: string;
+  amount: number;
+  payStatus: string;
+  productionStatus: string;
+  productionStatusLabel: string;
+  trackingNo: string;
+  giftCode: string;
+  createdAt: string;
+}
+
+// 公开订单状态查询：凭礼品码或订单号。
+export async function fetchOrderStatus(params: { code?: string; orderId?: string }) {
+  const q = new URLSearchParams();
+  if (params.code) q.set('code', params.code.trim());
+  if (params.orderId) q.set('orderId', params.orderId.trim());
+  const r = await fetch(`/api/order-status?${q.toString()}`);
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || '查询失败');
+  return data as OrderStatusResult;
 }
 
 function aiClientId() {
@@ -108,6 +144,23 @@ export async function adminGiftOrders() {
   const r = await fetch('/api/admin/gift-orders', { headers: authHeaders() });
   if (!r.ok) throw new Error('加载失败');
   return r.json();
+}
+
+export async function adminOrders() {
+  const r = await fetch('/api/admin/orders', { headers: authHeaders() });
+  if (!r.ok) throw new Error('加载失败');
+  return r.json();
+}
+
+export async function adminUpdateProduction(orderId: string, productionStatus: string, trackingNo: string) {
+  const r = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/production`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ productionStatus, trackingNo }),
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || '保存失败');
+  return data;
 }
 
 export async function adminSaveContent(content: Record<string, unknown>) {

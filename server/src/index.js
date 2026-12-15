@@ -11,7 +11,7 @@ const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const db = require('./db');
 const { seed } = require('./seed');
-const { configured, createPayment, verifyAlipayNotify, verifyWechatNotify, decryptWechatResource } = require('./payment');
+const { configured, createPayment, verifyAlipayNotify, verifyWechatNotify, decryptWechatResource, mockEnabled } = require('./payment');
 const { getClientId, credits: aiCredits, generate: generateAi } = require('./ai');
 
 const PORT = Number(process.env.PORT || 4000);
@@ -114,15 +114,36 @@ app.post('/api/gift-orders', (req, res) => {
   ).run('', cardType, bundle.name, bundle.name, amount, toName || '', fromName || '', email || '', message || '', sendAt || '', payMethod, paymentOrderId);
   db.prepare(`INSERT INTO orders (id, kind, status, provider, amount, subject, description) VALUES (?, 'gift', 'pending_payment', ?, ?, ?, ?)`).run(paymentOrderId, payMethod, amount, `MIOO 礼品卡 · ${bundle.name}`, message || 'MIOO 礼品卡订单');
   createPayment({ method: payMethod, outTradeNo: paymentOrderId, amount: amount * 100, subject: `MIOO 礼品卡 · ${bundle.name}`, description: message || 'MIOO 礼品卡订单' })
-    .then((payment) => res.json({ ok: true, amount, orderId: info.lastInsertRowid, paymentOrderId, ...payment }))
+    .then((payment) => {
+      if (payment.mock && payment.mockToken) {
+        db.prepare('UPDATE orders SET mock_token = ?, is_mock = 1 WHERE id = ?').run(payment.mockToken, paymentOrderId);
+      }
+      res.json({ ok: true, amount, orderId: info.lastInsertRowid, paymentOrderId, ...payment });
+    })
     .catch((error) => {
       db.prepare("UPDATE orders SET status = 'payment_error', updated_at = datetime('now', 'localtime') WHERE id = ?").run(paymentOrderId);
       res.status(503).json({ error: error.message });
     });
 });
 
+// 公开查询限流：礼品码只有 6 位十六进制，防枚举。同一 IP 10 分钟最多 20 次。
+const lookupHits = new Map();
+function lookupRateLimit(req, res, next) {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  const hits = (lookupHits.get(ip) || []).filter((t) => now - t < windowMs);
+  if (hits.length >= 20) return res.status(429).json({ error: '查询太频繁，请稍后再试' });
+  hits.push(now);
+  lookupHits.set(ip, hits);
+  if (lookupHits.size > 5000) {
+    for (const [k, v] of lookupHits) if (!v.some((t) => now - t < windowMs)) lookupHits.delete(k);
+  }
+  next();
+}
+
 // 收礼人凭礼品码领取查询。
-app.get('/api/gift-orders/:code', (req, res) => {
+app.get('/api/gift-orders/:code', lookupRateLimit, (req, res) => {
   const row = db.prepare("SELECT code, card_type, bundle, amount, to_name, from_name, message, status, created_at FROM gift_orders WHERE code = ? AND status IN ('paid', 'claimed')").get(req.params.code.toUpperCase());
   if (!row) return res.status(404).json({ error: '礼品码不存在，请检查后重试' });
   res.json(row);
@@ -142,7 +163,12 @@ app.post('/api/checkout', (req, res) => {
   db.prepare(`INSERT INTO orders (id, kind, status, provider, amount, subject, description) VALUES (?, 'custom', 'pending_payment', ?, ?, ?, ?)`)
     .run(paymentOrderId, payMethod, amount * 100, `MIOO ${size} 定制玩偶`, `MIOO ${size} 定制玩偶 ×${qty}`);
   createPayment({ method: payMethod, outTradeNo: paymentOrderId, amount: amount * 100, subject: `MIOO ${size} 定制玩偶`, description: `MIOO ${size} 定制玩偶 ×${qty}` })
-    .then((payment) => res.json({ ok: true, amount, payMethod, paymentOrderId, ...payment }))
+    .then((payment) => {
+      if (payment.mock && payment.mockToken) {
+        db.prepare('UPDATE orders SET mock_token = ?, is_mock = 1 WHERE id = ?').run(payment.mockToken, paymentOrderId);
+      }
+      res.json({ ok: true, amount, payMethod, paymentOrderId, ...payment });
+    })
     .catch((error) => {
       db.prepare("UPDATE orders SET status = 'payment_error', updated_at = datetime('now', 'localtime') WHERE id = ?").run(paymentOrderId);
       res.status(503).json({ error: error.message });
@@ -153,6 +179,62 @@ app.get('/api/payments/:provider/status/:orderId', (req, res) => {
   const row = db.prepare('SELECT id, status, amount, provider, paid_at FROM orders WHERE id = ?').get(req.params.orderId);
   if (!row) return res.status(404).json({ error: '订单不存在' });
   res.json(row);
+});
+
+// ---- 模拟支付：仅 MOCK_PAYMENT=true 时可用，生产环境绝不开启 ----
+app.post('/api/mock-pay/confirm', (req, res) => {
+  if (!mockEnabled()) return res.status(400).json({ error: '模拟支付未开启' });
+  const { paymentOrderId, mockToken } = req.body || {};
+  if (!paymentOrderId || !mockToken) return res.status(400).json({ error: '缺少模拟支付凭证' });
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(paymentOrderId);
+  if (!order) return res.status(404).json({ error: '订单不存在' });
+  // 幂等：已支付且凭证匹配时直接返回当前状态，不重复处理、不重复生成礼品码。
+  if (order.status === 'paid') {
+    if (order.mock_token && order.mock_token !== mockToken) return res.status(400).json({ error: '模拟支付凭证无效' });
+    const gift = order.kind === 'gift' ? db.prepare('SELECT code FROM gift_orders WHERE payment_order_id = ?').get(order.id) : null;
+    return res.json({ ok: true, alreadyPaid: true, orderId: order.id, kind: order.kind, status: order.status, amount: order.amount, giftCode: gift?.code || '' });
+  }
+  if (order.status !== 'pending_payment') return res.status(400).json({ error: '订单当前状态不可确认支付' });
+  if (!order.mock_token || order.mock_token !== mockToken) return res.status(400).json({ error: '模拟支付凭证无效' });
+  const paid = markPaid(order.id, `MOCK-${String(mockToken).slice(0, 12)}`);
+  const gift = order.kind === 'gift' ? db.prepare('SELECT code FROM gift_orders WHERE payment_order_id = ?').get(order.id) : null;
+  res.json({ ok: true, orderId: paid.id, kind: paid.kind, status: paid.status, amount: paid.amount, giftCode: gift?.code || '' });
+});
+
+// ---- 订单状态公开查询：凭礼品码或订单号，只返回必要字段，不含隐私信息 ----
+const PRODUCTION_STATUSES = ['pending_production', 'producing', 'shipped', 'completed'];
+const PRODUCTION_STATUS_LABELS = { pending_production: '待制作', producing: '制作中', shipped: '已发货', completed: '已完成' };
+
+app.get('/api/order-status', lookupRateLimit, (req, res) => {
+  const { code, orderId } = req.query || {};
+  let order = null;
+  let gift = null;
+  if (code) {
+    gift = db.prepare('SELECT * FROM gift_orders WHERE code = ?').get(String(code).toUpperCase());
+    if (!gift) return res.status(404).json({ error: '未找到该订单' });
+    order = db.prepare('SELECT * FROM orders WHERE id = ?').get(gift.payment_order_id);
+  } else if (orderId) {
+    order = db.prepare('SELECT * FROM orders WHERE id = ?').get(String(orderId));
+    if (!order) return res.status(404).json({ error: '未找到该订单' });
+    gift = db.prepare('SELECT * FROM gift_orders WHERE payment_order_id = ?').get(order.id);
+  } else {
+    return res.status(400).json({ error: '请提供礼品码或订单号' });
+  }
+  if (!order) return res.status(404).json({ error: '未找到该订单' });
+  // 注意：历史原因，礼品订单在 orders 表里的 amount 是元，定制订单是分；对外统一按元返回。
+  const amountYuan = order.kind === 'gift' ? order.amount : Math.round(order.amount / 100);
+  res.json({
+    orderId: order.id,
+    kind: order.kind,
+    name: gift ? gift.bundle : order.subject,
+    amount: amountYuan,
+    payStatus: order.status,
+    productionStatus: order.production_status || 'pending_production',
+    productionStatusLabel: PRODUCTION_STATUS_LABELS[order.production_status] || '待制作',
+    trackingNo: order.tracking_no || '',
+    giftCode: gift?.code || '',
+    createdAt: order.created_at,
+  });
 });
 
 app.post('/api/payments/alipay/notify', (req, res) => {
@@ -256,7 +338,37 @@ app.post('/api/admin/change-account', auth, (req, res) => {
 });
 
 app.get('/api/admin/gift-orders', auth, (req, res) => {
-  res.json(db.prepare('SELECT * FROM gift_orders ORDER BY id DESC').all());
+  res.json(db.prepare(`
+    SELECT g.*, o.status AS pay_status, o.production_status, o.tracking_no, COALESCE(o.is_mock, 0) AS is_mock
+    FROM gift_orders g LEFT JOIN orders o ON o.id = g.payment_order_id
+    ORDER BY g.id DESC
+  `).all());
+});
+
+// 全部订单（定制 + 礼品），含制作状态与快递单号。
+app.get('/api/admin/orders', auth, (req, res) => {
+  res.json(db.prepare(`
+    SELECT o.*, g.code AS gift_code, g.bundle AS gift_bundle
+    FROM orders o LEFT JOIN gift_orders g ON g.payment_order_id = o.id
+    ORDER BY o.created_at DESC, o.id DESC
+  `).all());
+});
+
+// 修改制作状态与快递单号。
+app.put('/api/admin/orders/:id/production', auth, (req, res) => {
+  const { productionStatus, trackingNo } = req.body || {};
+  if (!PRODUCTION_STATUSES.includes(productionStatus)) return res.status(400).json({ error: '制作状态不正确' });
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
+  if (!order) return res.status(404).json({ error: '订单不存在' });
+  const tracking = String(trackingNo || '').trim().slice(0, 64) || order.tracking_no || '';
+  const currentIdx = PRODUCTION_STATUSES.indexOf(order.production_status || 'pending_production');
+  const nextIdx = PRODUCTION_STATUSES.indexOf(productionStatus);
+  if (nextIdx < currentIdx) return res.status(400).json({ error: '制作状态只能往前推进，不能回退' });
+  if ((productionStatus === 'shipped' || productionStatus === 'completed') && !tracking) {
+    return res.status(400).json({ error: '填了快递单号才能置为已发货' });
+  }
+  db.prepare("UPDATE orders SET production_status = ?, tracking_no = ?, updated_at = datetime('now', 'localtime') WHERE id = ?").run(productionStatus, tracking, order.id);
+  res.json(db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id));
 });
 
 app.put('/api/admin/content', auth, (req, res) => {

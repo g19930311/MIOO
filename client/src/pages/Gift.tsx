@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GIFT_BUNDLES, PROMO_CODE, fmt } from '../data';
-import { claimGift, createGiftOrder } from '../api';
+import { claimGift, confirmMockPay, createGiftOrder } from '../api';
+import MockPayModal from '../components/MockPayModal';
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -32,6 +33,8 @@ export default function Gift() {
   const [claimCode, setClaimCode] = useState('');
   const [claimResult, setClaimResult] = useState('');
   const [paymentLink, setPaymentLink] = useState('');
+  const [mockPay, setMockPay] = useState<{ paymentOrderId: string; mockToken: string } | null>(null);
+  const [mockPaid, setMockPaid] = useState(false);
 
   const bundle = GIFT_BUNDLES.find((b) => b.id === bundleId) ?? GIFT_BUNDLES[1];
   const amount = promoApplied ? Math.round(bundle.price * 0.8) : bundle.price;
@@ -44,11 +47,33 @@ export default function Gift() {
         cardType, bundleId, toName, fromName, email, message, sendAt, payMethod,
         promoCode: promoApplied ? PROMO_CODE : '',
       });
+      if (data.mock && data.mockToken) {
+        setMockPay({ paymentOrderId: data.paymentOrderId, mockToken: data.mockToken });
+        return;
+      }
       if (data.checkoutUrl) window.location.href = data.checkoutUrl;
       if (data.codeUrl) setPaymentLink(data.codeUrl);
       setError('支付订单已创建。完成支付后，礼品码才会生成并可领取。');
     } catch (e) {
       setError(e instanceof Error ? e.message : '下单失败');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMockConfirm() {
+    if (!mockPay) return;
+    setBusy(true);
+    setError('');
+    try {
+      const data = await confirmMockPay(mockPay.paymentOrderId, mockPay.mockToken);
+      if (data.giftCode) setGiftCode(data.giftCode);
+      setMockPaid(true);
+      setMockPay(null);
+      setStep(4);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '模拟支付确认失败');
+      setMockPay(null);
     } finally {
       setBusy(false);
     }
@@ -213,10 +238,24 @@ export default function Gift() {
               onClick={() => { navigator.clipboard?.writeText(giftCode).then(() => setCopied(true)).catch(() => setCopied(false)); }}
               className="btn-primary flex-1"
             >{copied ? '已复制 ✓' : '复制礼品码'}</button>
-            <button onClick={() => { setStep(1); setGiftCode(''); setCopied(false); }} className="btn-ghost flex-1">再送一张</button>
+            <button onClick={() => { setStep(1); setGiftCode(''); setCopied(false); setMockPaid(false); }} className="btn-ghost flex-1">再送一张</button>
           </div>
-          <p className="mt-4 text-xs text-[#1c2b39]/60">金额 {fmt(amount)} · {bundle.name} · {payMethod === 'alipay' ? '支付宝' : '微信支付'}（流程演示，收款人待设置）</p>
+          <p className="mt-4 text-xs text-[#1c2b39]/60">
+            {mockPaid
+              ? `模拟支付（测试），未产生真实扣款 · 金额 ${fmt(amount)} · ${bundle.name}`
+              : `金额 ${fmt(amount)} · ${bundle.name} · ${payMethod === 'alipay' ? '支付宝' : '微信支付'}（流程演示，收款人待设置）`}
+          </p>
         </div>
+      )}
+      {mockPay && (
+        <MockPayModal
+          amountText={fmt(amount)}
+          payMethod={payMethod}
+          orderId={mockPay.paymentOrderId}
+          busy={busy}
+          onConfirm={handleMockConfirm}
+          onCancel={() => setMockPay(null)}
+        />
       )}
     </div>
   );
