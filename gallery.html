@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的手办 | MIOO 米欧</title>
+<meta name="description" content="你的 MIOO 手办、预览和订单，都在这里。">
+<link rel="icon" href="assets/mioo-favicon.png" type="image/png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="index.html" aria-label="MIOO 米欧 首页"><img class="mioo-lockup" src="assets/mioo-logo-lockup.svg" alt="MIOO 米欧"></a>
+    <nav class="nav" aria-label="主导航">
+      <a href="index.html#gift-categories">按场景选购</a>
+      <a href="index.html#community">作品画廊</a>
+      <a href="index.html#how-it-works">玩法流程</a>
+      <a href="index.html#reviews">用户评价</a>
+      <a href="gift.html">礼品</a>
+      <a href="index.html#create-your-toy">定制你的手办</a>
+    </nav>
+    <div class="header-right">
+      <a class="login-pill" href="gallery.html">登录</a>
+      <button class="menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="mobile-menu" id="mobileMenu" hidden>
+  <div class="mm-top">
+    <a href="index.html" aria-label="MIOO 米欧 首页"><img class="mioo-lockup" src="assets/mioo-logo-lockup.svg" alt="MIOO 米欧"></a>
+    <div class="header-right"><a class="login-pill" href="gallery.html">登录</a><button class="mm-close" type="button" aria-label="关闭菜单">×</button></div>
+  </div>
+  <p class="mm-label">探索 MIOO 米欧</p>
+  <nav class="mm-links" aria-label="移动端导航">
+    <a href="index.html#gift-categories">按场景选购</a>
+    <a href="index.html#community">作品画廊</a>
+    <a href="index.html#how-it-works">玩法流程</a>
+    <a href="index.html#reviews">用户评价</a>
+    <a href="gift.html">礼品</a>
+    <a href="index.html#create-your-toy">定制你的手办</a>
+  </nav>
+</div>
+
+<main class="gallery-page">
+  <div class="shell">
+    <p class="eyebrow" style="text-align:center">我的手办</p>
+    <h1>你的 MIOO，都在这里</h1>
+    <div class="gallery-empty">
+      <p>登录后即可查看你的预览、收藏的手办和订单。你的照片仅你可见。</p>
+      <a class="btn-primary" href="create.html">选一张照片</a>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="shell footer-grid">
+    <div class="footer-brand">
+      <img class="mioo-lockup" src="assets/mioo-logo-lockup.svg" alt="MIOO 米欧">
+      <p>把任意照片，变成独一无二的实体手办。</p>
+    </div>
+    <div class="footer-col">
+      <h4>创作</h4>
+      <a href="explore.html#staff-pick">编辑精选</a>
+      <a href="explore.html#family">家庭</a>
+      <a href="explore.html#pets">宠物</a>
+      <a href="explore.html#couples">情侣</a>
+      <a href="explore.html">探索更多</a>
+    </div>
+    <div class="footer-col">
+      <h4>帮助</h4>
+      <a href="faq.html">常见问题</a>
+      <a href="index.html#how-it-works">玩法流程</a>
+      <a href="mailto:hello@mioo.example">联系我们</a>
+    </div>
+    <div class="footer-col">
+      <h4>MIOO</h4>
+      <a href="index.html#made-by-doodles">关于我们</a>
+      <a href="https://instagram.com/thedoodles" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://tiktok.com/@doodles" target="_blank" rel="noopener">TikTok</a>
+      <a href="https://www.youtube.com/@welikethedoodles" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://x.com/doodles" target="_blank" rel="noopener">X</a>
+      <a href="https://discord.com/invite/doodles" target="_blank" rel="noopener">Discord</a>
+    </div>
+  </div>
+  <div class="shell footer-bottom">
+    <span>© 2026 MIOO</span>
+    <a href="terms.html">服务条款</a>
+    <a href="privacy.html">隐私政策</a>
+  </div>
+  <div class="footer-watermark" aria-hidden="true">M</div>
+</footer>
+
+<aside class="cookie" id="cookieBar" aria-label="Cookie 同意">
+  <span>Cookie 帮助我们改进产品。你的照片仅你可见。 <a href="privacy.html">隐私政策</a>.</span>
+  <div class="cookie-actions">
+    <button type="button" data-choice="reject">拒绝</button>
+    <button type="button" class="allow" data-choice="allow">允许</button>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/main.js"></script>
+</body>
+</html>
