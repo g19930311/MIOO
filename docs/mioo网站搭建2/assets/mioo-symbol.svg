@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">MIOO symbol</title>
+  <desc id="desc">Rounded M symbol with a blue-violet gradient and a four-point star</desc>
+  <defs>
+    <linearGradient id="miooGradient" x1="42" y1="52" x2="470" y2="446" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A978FB"/>
+      <stop offset="0.38" stop-color="#7855F1"/>
+      <stop offset="0.68" stop-color="#5C71F4"/>
+      <stop offset="1" stop-color="#43B9E8"/>
+    </linearGradient>
+    <mask id="miooMarkMask" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="black"/>
+      <path fill="white" d="M63 351c-25 0-43-25-33-48l63-148c11-27 45-34 66-13l96 96 96-96c21-21 55-14 66 13l63 148c10 23-8 48-33 48h-56c-15 0-28-9-34-23l-31-72-61 61c-6 6-14 9-23 9s-17-3-23-9l-61-61-31 72c-6 14-19 23-34 23H63z"/>
+      <circle cx="389" cy="172" r="79" fill="black"/>
+      <path fill="white" d="M389 120l14 37 37 14-37 14-14 37-14-37-37-14 37-14 14-37z"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" fill="url(#miooGradient)" mask="url(#miooMarkMask)"/>
+</svg>
