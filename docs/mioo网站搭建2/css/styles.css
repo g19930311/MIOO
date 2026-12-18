@@ -24,10 +24,10 @@ body{margin:0;font-family:var(--font);font-weight:500;font-size:16px;line-height
 body.page-create{background:var(--blue)}
 /* ---- MIOO brand lockup ---- */
 .brand{display:flex;align-items:center}
-.brand .mioo-lockup{height:46px;width:auto;display:block}
-.footer-brand .mioo-lockup{height:76px;width:auto;filter:brightness(0) invert(1)}
-.mm-top .mioo-lockup{height:44px;width:auto;filter:brightness(0) invert(1)}
-@media (max-width:480px){.brand .mioo-lockup{height:40px}.mm-top .mioo-lockup{height:38px}}
+.brand .mioo-lockup{height:42px;width:auto;display:block}
+.footer-brand .mioo-lockup{height:58px;width:auto;filter:brightness(0) invert(1)}
+.mm-top .mioo-lockup{height:34px;width:auto;filter:brightness(0) invert(1)}
+@media (max-width:480px){.brand .mioo-lockup{height:34px}.mm-top .mioo-lockup{height:30px}}
 img,video,svg{display:block;max-width:100%}
 a{color:inherit}
 button{font-family:inherit}

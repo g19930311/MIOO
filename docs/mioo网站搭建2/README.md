@@ -41,6 +41,8 @@ mioo网站搭建2/
 - 品牌标识：MIOO 米欧官方 VI —— 横向锁定 Logo `assets/mioo-logo-lockup.svg`（页头）、反白锁档（移动端抽屉 / 页脚）、favicon `assets/mioo-favicon.png`、图形符号 `assets/mioo-symbol.svg`
 - 品牌色：MIOO 深紫 `#3A1F6B`、灵感紫 `#A978FB`、梦幻靛蓝 `#5C71F4`、物质天蓝 `#43B9E8`、米欧白 `#F8F7FD`、云朵薰衣草 `#D9C7F4`、透明晴蓝 `#CFE0F8`；主按钮与 Hero 使用 MIOO 品牌渐变
 - 品牌字体：官网沿用 Gilroy（拉丁）+ 系统中文黑体（PingFang SC / Microsoft YaHei）
+- Logo 定稿：基于 2026-12 提供的官方 Logo 图重建的矢量资产（`brand/vi-002/`），官网页头使用横版组合 `assets/mioo-logo-lockup.svg`，favicon 使用 App 图标 `assets/mioo-favicon.png`
+
 - 主语言：简体中文（`<html lang="zh-CN">`），保留美元价格 `$` 与品牌名 `MIOO`、社交媒体名等专有名词
 - 页面文案：已做中文化改写；客服邮箱使用占位地址 `hello@mioo.example`，上线前请替换为真实邮箱
 - 素材：字体、图片与视频来自原站本地化文件，仅用于复刻演示；正式发布前请确认品牌与素材授权
