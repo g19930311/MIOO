@@ -1,0 +1,19 @@
+# Docker 构建上下文排除：只让正式站代码进镜像
+.git
+node_modules
+client/node_modules
+server/node_modules
+client/dist
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+server/data
+server/uploads/*
+!server/uploads/.gitkeep
+docs
+brand
+项目管理
+*.md

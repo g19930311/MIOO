@@ -112,7 +112,7 @@ app.post('/api/gift-orders', (req, res) => {
     `INSERT INTO gift_orders (code, card_type, size, bundle, amount, to_name, from_name, email, message, send_at, pay_method, status, payment_order_id)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_payment', ?)`,
   ).run('', cardType, bundle.name, bundle.name, amount, toName || '', fromName || '', email || '', message || '', sendAt || '', payMethod, paymentOrderId);
-  db.prepare(`INSERT INTO orders (id, kind, status, provider, amount, subject, description) VALUES (?, 'gift', 'pending_payment', ?, ?, ?, ?)`).run(paymentOrderId, payMethod, amount, `MIOO 礼品卡 · ${bundle.name}`, message || 'MIOO 礼品卡订单');
+  db.prepare(`INSERT INTO orders (id, kind, status, provider, amount, subject, description) VALUES (?, 'gift', 'pending_payment', ?, ?, ?, ?)`).run(paymentOrderId, payMethod, amount * 100, `MIOO 礼品卡 · ${bundle.name}`, message || 'MIOO 礼品卡订单');
   createPayment({ method: payMethod, outTradeNo: paymentOrderId, amount: amount * 100, subject: `MIOO 礼品卡 · ${bundle.name}`, description: message || 'MIOO 礼品卡订单' })
     .then((payment) => {
       if (payment.mock && payment.mockToken) {
@@ -178,7 +178,7 @@ app.post('/api/checkout', (req, res) => {
 app.get('/api/payments/:provider/status/:orderId', (req, res) => {
   const row = db.prepare('SELECT id, status, amount, provider, paid_at FROM orders WHERE id = ?').get(req.params.orderId);
   if (!row) return res.status(404).json({ error: '订单不存在' });
-  res.json(row);
+  res.json({ ...row, amount: Math.round(row.amount / 100) });
 });
 
 // ---- 模拟支付：仅 MOCK_PAYMENT=true 时可用，生产环境绝不开启 ----
@@ -192,13 +192,13 @@ app.post('/api/mock-pay/confirm', (req, res) => {
   if (order.status === 'paid') {
     if (order.mock_token && order.mock_token !== mockToken) return res.status(400).json({ error: '模拟支付凭证无效' });
     const gift = order.kind === 'gift' ? db.prepare('SELECT code FROM gift_orders WHERE payment_order_id = ?').get(order.id) : null;
-    return res.json({ ok: true, alreadyPaid: true, orderId: order.id, kind: order.kind, status: order.status, amount: order.amount, giftCode: gift?.code || '' });
+    return res.json({ ok: true, alreadyPaid: true, orderId: order.id, kind: order.kind, status: order.status, amount: Math.round(order.amount / 100), giftCode: gift?.code || '' });
   }
   if (order.status !== 'pending_payment') return res.status(400).json({ error: '订单当前状态不可确认支付' });
   if (!order.mock_token || order.mock_token !== mockToken) return res.status(400).json({ error: '模拟支付凭证无效' });
   const paid = markPaid(order.id, `MOCK-${String(mockToken).slice(0, 12)}`);
   const gift = order.kind === 'gift' ? db.prepare('SELECT code FROM gift_orders WHERE payment_order_id = ?').get(order.id) : null;
-  res.json({ ok: true, orderId: paid.id, kind: paid.kind, status: paid.status, amount: paid.amount, giftCode: gift?.code || '' });
+  res.json({ ok: true, orderId: paid.id, kind: paid.kind, status: paid.status, amount: Math.round(paid.amount / 100), giftCode: gift?.code || '' });
 });
 
 // ---- 订单状态公开查询：凭礼品码或订单号，只返回必要字段，不含隐私信息 ----
@@ -221,8 +221,8 @@ app.get('/api/order-status', lookupRateLimit, (req, res) => {
     return res.status(400).json({ error: '请提供礼品码或订单号' });
   }
   if (!order) return res.status(404).json({ error: '未找到该订单' });
-  // 注意：历史原因，礼品订单在 orders 表里的 amount 是元，定制订单是分；对外统一按元返回。
-  const amountYuan = order.kind === 'gift' ? order.amount : Math.round(order.amount / 100);
+  // orders.amount 统一存分（与支付宝/微信回调校验一致），对外按元返回。
+  const amountYuan = Math.round(order.amount / 100);
   res.json({
     orderId: order.id,
     kind: order.kind,
@@ -348,7 +348,10 @@ app.get('/api/admin/gift-orders', auth, (req, res) => {
 // 全部订单（定制 + 礼品），含制作状态与快递单号。
 app.get('/api/admin/orders', auth, (req, res) => {
   res.json(db.prepare(`
-    SELECT o.*, g.code AS gift_code, g.bundle AS gift_bundle
+    SELECT o.id, o.kind, o.status, o.provider, o.amount, o.subject, o.description,
+           o.provider_trade_no, o.created_at, o.paid_at, o.updated_at,
+           o.production_status, o.tracking_no, o.is_mock,
+           g.code AS gift_code, g.bundle AS gift_bundle
     FROM orders o LEFT JOIN gift_orders g ON g.payment_order_id = o.id
     ORDER BY o.created_at DESC, o.id DESC
   `).all());
@@ -368,7 +371,8 @@ app.put('/api/admin/orders/:id/production', auth, (req, res) => {
     return res.status(400).json({ error: '填了快递单号才能置为已发货' });
   }
   db.prepare("UPDATE orders SET production_status = ?, tracking_no = ?, updated_at = datetime('now', 'localtime') WHERE id = ?").run(productionStatus, tracking, order.id);
-  res.json(db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id));
+  const { mock_token, ...safeOrder } = db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id);
+  res.json(safeOrder);
 });
 
 app.put('/api/admin/content', auth, (req, res) => {

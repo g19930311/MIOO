@@ -1,24 +1,4 @@
-services:
-  - type: web
-    name: mioo
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    plan: free
-    healthCheckPath: /api/health
-    envVars:
-      - key: PORT
-        value: 4000
-      - key: NODE_ENV
-        value: production
-      - key: ADMIN_USER
-        value: admin
-      - key: ADMIN_PASS
-        generateValue: true
-      - key: JWT_SECRET
-        generateValue: true
-      - key: DATABASE_PATH
-        value: /app/server/data/mioo.db
-      - key: UPLOAD_DIR
-        value: /app/server/uploads
-      - key: PUBLIC_BASE_URL
-        value: https://mioo.onrender.com
+# 已废弃（2026-12-20）
+# Render 部署方案已放弃：美国机房国内访问慢，且免费版也要求绑卡。
+# 正式部署路线：阿里云香港轻量服务器 + deploy-aliyun.sh。
+# 本文件仅保留墓碑说明，避免误用旧配置；原 Blueprint 配置已移除。

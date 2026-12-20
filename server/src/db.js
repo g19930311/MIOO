@@ -108,5 +108,13 @@ try { db.exec("ALTER TABLE orders ADD COLUMN mock_token TEXT NOT NULL DEFAULT ''
 try { db.exec("ALTER TABLE orders ADD COLUMN is_mock INTEGER NOT NULL DEFAULT 0"); } catch {}
 // 历史模拟单回填标记：发过模拟凭证的订单都算模拟单。
 try { db.exec("UPDATE orders SET is_mock = 1 WHERE mock_token <> '' AND is_mock = 0"); } catch {}
+// orders.amount 统一为分：历史礼品单存的是元，一次性乘 100（settings 标记，防重复执行）。
+try {
+  const migrated = db.prepare("SELECT value FROM settings WHERE key = 'orders_amount_fen_migrated'").get();
+  if (!migrated) {
+    db.exec("UPDATE orders SET amount = amount * 100 WHERE kind = 'gift' AND amount < 10000");
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('orders_amount_fen_migrated', '1')").run();
+  }
+} catch {}
 
 module.exports = db;

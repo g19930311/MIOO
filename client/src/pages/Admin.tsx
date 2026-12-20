@@ -250,7 +250,7 @@ export default function Admin() {
                 <tbody>
                   {allOrders.map((o) => {
                     const edit = prodEdits[o.id] ?? { status: o.production_status || 'pending_production', tracking: o.tracking_no || '' };
-                    const amountYuan = o.kind === 'gift' ? o.amount : Math.round(o.amount / 100);
+                    const amountYuan = Math.round(o.amount / 100); // orders.amount 统一存分
                     return (
                       <tr key={o.id} className="border-b align-top">
                         <td className="max-w-[180px] break-all py-2 text-xs">{o.id}</td>
