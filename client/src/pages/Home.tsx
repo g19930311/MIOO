@@ -47,48 +47,83 @@ export default function Home({ content, go }: { content: SiteContent | null; go:
 
   return (
     <div className="mx-auto max-w-[1280px] px-4">
-      {/* Hero */}
-      <section className="grid items-center gap-6 py-8 md:grid-cols-2 md:py-14">
-        <div>
-          <span className="inline-block rounded-full bg-white px-4 py-1.5 text-sm font-bold shadow">✦ 照片定制 · 免费预览 · 无限微调</span>
-          <h1 className="mt-4 text-4xl font-black leading-tight md:text-6xl">
-            {content?.hero_title || '把照片，变成可以抱在手里的玩偶'}
+      {/* Hero：Canva 文字设计稿（桌面）+ 手机端首屏预览，2026-12-23 定版 */}
+      <section className="my-4 flex flex-col gap-5 rounded-[1.75rem] bg-white p-5 shadow-[0_10px_30px_rgba(28,43,57,0.10)] md:my-0 md:grid md:grid-cols-2 md:grid-rows-[auto_auto] md:items-center md:gap-x-10 md:gap-y-6 md:bg-transparent md:p-0 md:py-14 md:shadow-none">
+        <div className="md:col-start-1 md:row-start-1 md:self-end">
+          <span className="inline-block rounded-full bg-[#e3f3fd] px-4 py-1.5 text-[13px] font-bold text-[#1f7fc4] md:bg-white md:text-sm md:text-[#1c2b39] md:shadow">
+            <span className="md:hidden">照片定制玩偶 · 免费预览</span>
+            <span className="hidden md:inline">MIOO 米欧 · 照片定制玩偶</span>
+          </span>
+          <h1 className="mt-4 text-[33px] font-black leading-[1.15] tracking-tight sm:text-5xl lg:text-[56px]">
+            {!content?.hero_title || content.hero_title === '把照片，变成可以抱在手里的玩偶' ? (
+              <>
+                把照片，变成
+                <br />
+                可以<span className="text-[#e85d04] underline decoration-[#ffd9b8] decoration-[0.18em] underline-offset-[0.08em]">抱在手里</span>的玩偶
+              </>
+            ) : (
+              content.hero_title
+            )}
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-[#1c2b39]/75 md:text-lg">
-            {content?.hero_subtitle || '上传一张照片或写一段描述，免费看预览、无限微调，满意了再下单。手工上色、全彩树脂，按需制作。'}
+          <p className="mt-4 text-[15px] leading-[1.6] text-[#1c2b39]/70 md:text-lg">
+            {content?.hero_subtitle && content.hero_subtitle !== '上传一张照片或写一段描述，免费看预览、无限微调，满意了再下单。手工上色、全彩树脂，按需制作。'
+              ? content.hero_subtitle
+              : '上传一张照片，或写一段描述，先免费预览、无限微调，满意了再下单。'}
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button onClick={() => go('create')} className="btn-primary w-full sm:w-auto">做我的玩偶 →</button>
-            <button onClick={() => go('gift')} className="btn-ghost w-full sm:w-auto">送给朋友 🎁</button>
-          </div>
-          <div className="mt-6 grid grid-cols-3 gap-3 text-center">
-            <div className="card !p-3"><p className="text-xl font-black md:text-2xl">5–8 天</p><p className="text-xs text-[#1c2b39]/60">制作周期</p></div>
-            <div className="card !p-3"><p className="text-xl font-black md:text-2xl">顺丰包邮</p><p className="text-xs text-[#1c2b39]/60">全国配送</p></div>
-            <div className="card !p-3"><p className="text-xl font-black md:text-2xl">免费预览</p><p className="text-xs text-[#1c2b39]/60">满意再付款</p></div>
-          </div>
-          <p className="mt-3 text-xs text-[#1c2b39]/60">{content?.hero_note || '制作周期 5–8 个工作日 · 顺丰包邮'}</p>
         </div>
-        <div className="card !p-3">
-          <img src={hero.img} alt={hero.title} className="aspect-square w-full rounded-[1.25rem] object-cover" />
-          <div className="flex items-center justify-between gap-2 px-1 pt-3">
-            <button aria-label="上一个示例" onClick={() => setHeroIdx((heroIdx + HERO_EXAMPLES.length - 1) % HERO_EXAMPLES.length)} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#e3f3fd] text-xl font-black">‹</button>
-            <div className="text-center">
-              <p className="font-black">{hero.title}</p>
-              <p className="text-xs text-[#1c2b39]/60">{hero.desc}</p>
+        <div className="md:col-start-2 md:row-span-2 md:row-start-1">
+          <div className="md:rounded-[1.75rem] md:bg-white md:p-3 md:shadow-[0_10px_30px_rgba(28,43,57,0.10)]">
+            <img src={hero.img} alt={hero.title} className="aspect-square w-full rounded-[1.25rem] object-cover" />
+            <div className="flex items-center justify-between gap-2 px-1 pt-3">
+              <button aria-label="上一个示例" onClick={() => setHeroIdx((heroIdx + HERO_EXAMPLES.length - 1) % HERO_EXAMPLES.length)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e3f3fd] text-xl font-black">‹</button>
+              <div className="text-center">
+                <p className="font-black">{hero.title}</p>
+                <p className="text-xs text-[#1c2b39]/60">{hero.desc}</p>
+              </div>
+              <button aria-label="下一个示例" onClick={() => setHeroIdx((heroIdx + 1) % HERO_EXAMPLES.length)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e3f3fd] text-xl font-black">›</button>
             </div>
-            <button aria-label="下一个示例" onClick={() => setHeroIdx((heroIdx + 1) % HERO_EXAMPLES.length)} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#e3f3fd] text-xl font-black">›</button>
+            <div className="mt-3 flex justify-center gap-2">
+              {HERO_EXAMPLES.map((e, i) => (
+                <button key={e.title} onClick={() => setHeroIdx(i)} className={`h-2.5 rounded-full transition ${i === heroIdx ? 'w-8 bg-[#1c2b39]' : 'w-2.5 bg-[#1c2b39]/25'}`} aria-label={e.title} />
+              ))}
+            </div>
+            {/* 价格：桌面三列分隔，手机只留起价 */}
+            <div className="mt-4 hidden grid-cols-3 divide-x divide-[#dbe9f5] border-t border-[#eef5fb] pt-4 text-center md:grid">
+              {sizeList.map((s) => (
+                <div key={s.id} className="px-2">
+                  <p className="text-xs text-[#1c2b39]/55">{s.label}</p>
+                  <p className="mt-0.5 text-xl font-black">{fmt(s.price)}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 hidden text-center text-xs text-[#1c2b39]/55 md:block">礼品套装 ¥319–¥1649 · GIFT20 礼品 8 折</p>
+            <div className="mt-4 flex items-baseline gap-3 md:hidden">
+              <p className="text-2xl font-black text-[#e85d04]">{fmt(Math.min(...sizeList.map((s) => s.price)))} 起</p>
+              <p className="text-sm text-[#1c2b39]/60">钥匙扣 / 7.6cm / 10cm</p>
+            </div>
           </div>
-          <div className="mt-3 flex justify-center gap-2">
-            {HERO_EXAMPLES.map((e, i) => (
-              <button key={e.title} onClick={() => setHeroIdx(i)} className={`h-2.5 rounded-full transition ${i === heroIdx ? 'w-8 bg-[#1c2b39]' : 'w-2.5 bg-[#1c2b39]/25'}`} aria-label={e.title} />
-            ))}
+        </div>
+        <div className="md:col-start-1 md:row-start-2 md:self-start">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <button onClick={() => go('create')} className="btn-navy w-full sm:w-auto">开始创作 →</button>
+            <button onClick={() => go('gift')} className="btn-ghost w-full sm:w-auto">送一份礼物</button>
           </div>
+          {/* 信任点：桌面三卡，手机一条 */}
+          <div className="mt-6 hidden grid-cols-3 gap-3 text-center md:grid">
+            <div className="rounded-2xl bg-white p-3 shadow-[0_10px_30px_rgba(28,43,57,0.10)]"><p className="text-lg font-black">免费预览</p><p className="text-xs text-[#1c2b39]/60">满意再付</p></div>
+            <div className="rounded-2xl bg-white p-3 shadow-[0_10px_30px_rgba(28,43,57,0.10)]"><p className="text-lg font-black">全彩树脂</p><p className="text-xs text-[#1c2b39]/60">手工上色</p></div>
+            <div className="rounded-2xl bg-white p-3 shadow-[0_10px_30px_rgba(28,43,57,0.10)]"><p className="text-lg font-black">5–8 天制作</p><p className="text-xs text-[#1c2b39]/60">顺丰包邮</p></div>
+          </div>
+          <p className="mt-4 rounded-full bg-[#eef6fd] px-4 py-2.5 text-center text-[13px] font-bold text-[#1c2b39]/80 md:hidden">
+            免费预览·满意再付&nbsp;|&nbsp;手工上色&nbsp;|&nbsp;5–8天顺丰包邮
+          </p>
+          <p className="mt-3 hidden text-xs text-[#1c2b39]/60 md:block">{content?.hero_note || '制作周期 5–8 个工作日 · 顺丰包邮'}</p>
         </div>
       </section>
 
       {/* 按场景选购 */}
       <section className="py-8">
-        <h2 className="text-2xl font-black md:text-3xl">按场景选购</h2>
+        <h2 className="text-2xl font-black leading-tight md:text-[32px]">按场景选购</h2>
         <p className="mt-1 text-sm text-[#1c2b39]/65">不管是什么时刻，都有一款属于你们的玩偶。</p>
         <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
           {SCENES.map((s) => (
@@ -110,7 +145,7 @@ export default function Home({ content, go }: { content: SiteContent | null; go:
           <p className="px-2 pb-1 pt-3 text-sm text-[#1c2b39]/70">同一造型，大中小三只 + 钥匙扣版——实拍对比，一眼看清大小。</p>
         </div>
         <div>
-          <h2 className="text-2xl font-black md:text-3xl">选一个适合你的尺寸</h2>
+          <h2 className="text-2xl font-black leading-tight md:text-[32px]">选一个适合你的尺寸</h2>
           <div className="mt-5 flex gap-2">
             {sizeList.map((s) => (
               <button key={s.id} onClick={() => setSizeId(s.id)} className={`chip flex-1 !px-2 ${sizeId === s.id ? 'chip-active' : ''}`}>
@@ -134,7 +169,7 @@ export default function Home({ content, go }: { content: SiteContent | null; go:
 
       {/* 每周最佳 */}
       <section className="py-8">
-        <h2 className="text-2xl font-black md:text-3xl">每周最佳作品</h2>
+        <h2 className="text-2xl font-black leading-tight md:text-[32px]">每周最佳作品</h2>
         <p className="mt-1 text-sm text-[#1c2b39]/65">创作者们的最新作品，点开放大看细节。</p>
         <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
           {cats.map((c) => (
@@ -167,7 +202,7 @@ export default function Home({ content, go }: { content: SiteContent | null; go:
 
       {/* 实拍展示 */}
       <section className="py-8">
-        <h2 className="text-2xl font-black md:text-3xl">实拍展示</h2>
+        <h2 className="text-2xl font-black leading-tight md:text-[32px]">实拍展示</h2>
         <p className="mt-1 text-sm text-[#1c2b39]/65">照片是怎么变成玩偶的，实拍给你看。</p>
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SHOWCASE.map((s) => (
@@ -181,7 +216,7 @@ export default function Home({ content, go }: { content: SiteContent | null; go:
 
       {/* 评价 */}
       <section className="py-8">
-        <h2 className="text-2xl font-black md:text-3xl">大家怎么说</h2>
+        <h2 className="text-2xl font-black leading-tight md:text-[32px]">大家怎么说</h2>
         <p className="mt-1 text-sm text-[#1c2b39]/65">以下为示例评价，真实买家评价上线后会在后台替换。</p>
         <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {reviews.map((r, i) => (
@@ -202,7 +237,7 @@ export default function Home({ content, go }: { content: SiteContent | null; go:
 
       {/* FAQ */}
       <section className="py-8">
-        <h2 className="text-2xl font-black md:text-3xl">常见问题</h2>
+        <h2 className="text-2xl font-black leading-tight md:text-[32px]">常见问题</h2>
         <input value={faqQ} onChange={(e) => setFaqQ(e.target.value)} placeholder="搜索问题，比如：多久发货？" className="input mt-4" />
         <div className="mt-4 space-y-3">
           {filteredFaqs.length === 0 && <p className="card text-sm text-[#1c2b39]/60">没有找到相关问题，换个关键词试试。</p>}
@@ -219,7 +254,7 @@ export default function Home({ content, go }: { content: SiteContent | null; go:
 
       {/* CTA */}
       <section className="card my-8 bg-[#ffd93d] text-center !py-10">
-        <h2 className="text-2xl font-black md:text-3xl">准备好把照片变成玩偶了吗？</h2>
+        <h2 className="text-2xl font-black leading-tight md:text-[32px]">准备好把照片变成玩偶了吗？</h2>
         <p className="mt-2 text-sm text-[#1c2b39]/70">免费预览 · 无限微调 · 满意再下单</p>
         <button onClick={() => go('create')} className="btn-ghost mt-5 !bg-white">立即开始定制 →</button>
       </section>

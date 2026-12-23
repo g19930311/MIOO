@@ -5,7 +5,7 @@ const crypto = require('crypto');
 
 const DEFAULT_CONTENT = {
   hero_title: '把照片，变成可以抱在手里的玩偶',
-  hero_subtitle: '上传一张照片或写一段描述，免费看预览、无限微调，满意了再下单。手工上色、全彩树脂，按需制作。',
+  hero_subtitle: '上传一张照片，或写一段描述，先免费预览、无限微调，满意了再下单。',
   hero_note: '制作周期 5–8 个工作日 · 顺丰包邮',
   prices: {
     '7.6cm': 569,
