@@ -11,12 +11,14 @@ html {
 }
 
 body {
-  background-color: #7ec8f7;
+  background-color: #e6f5fe;
   background-image:
+    linear-gradient(180deg, #5fb6f2 0%, #8fd0f8 34%, #cdeffb 68%, #eef8fe 100%),
     radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px),
     radial-gradient(circle at 88% 32%, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px),
     radial-gradient(circle at 30% 85%, rgba(255, 255, 255, 0.25) 0 2px, transparent 3px);
-  background-size: 180px 180px;
+  background-size: 100% 980px, 180px 180px, 180px 180px, 180px 180px;
+  background-repeat: no-repeat, repeat, repeat, repeat;
   color: #1c2b39;
   font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   overflow-x: hidden;
