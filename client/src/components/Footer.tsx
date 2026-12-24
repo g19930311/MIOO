@@ -3,10 +3,10 @@ import Logo from './Logo';
 
 export default function Footer({ go }: { go: (v: View) => void }) {
   return (
-    <footer className="mt-16 bg-[#3aa7ec] text-white">
+    <footer className="mt-16 bg-[#341060] text-white">
       <div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 md:grid-cols-4">
         <div>
-          <Logo dark className="h-10 w-auto" />
+          <Logo dark className="h-9 w-auto" />
           <p className="mt-2 text-sm text-white/85">把照片变成专属涂鸦风玩偶。上传照片，免费预览，满意再下单。</p>
         </div>
         <div>
