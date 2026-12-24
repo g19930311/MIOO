@@ -13,8 +13,8 @@ export default function Header({ view, go, onOrderStatus }: { view: View; go: (v
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4">
         <button onClick={() => go('home')} className="flex min-h-[44px] items-center gap-2 text-left">
           <span className="leading-tight">
-            <Logo className="h-7 w-auto md:h-8" />
-            <span className="block text-[11px] font-bold text-[#1c2b39]/70">把照片变成玩偶</span>
+            <Logo className="h-11 w-auto md:h-12" />
+            <span className="sr-only">把照片变成玩偶</span>
           </span>
         </button>
         <nav className="hidden items-center gap-1 md:flex">
