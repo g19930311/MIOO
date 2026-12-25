@@ -7,6 +7,8 @@ export default function Footer({ go }: { go: (v: View) => void }) {
       <div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 md:grid-cols-4">
         <div>
           <Logo dark className="h-12 w-auto" />
+          <p className="mt-3 text-sm font-bold text-white/90">让创意成为独特作品</p>
+          <p className="mt-1 text-[11px] font-bold tracking-[0.3em] text-white/60">CREATIVITY MADE PERSONAL.</p>
           <p className="mt-2 text-sm text-white/85">把照片变成专属涂鸦风玩偶。上传照片，免费预览，满意再下单。</p>
         </div>
         <div>

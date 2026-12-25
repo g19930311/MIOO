@@ -1,7 +1,7 @@
 # MIOO 米欧 Logo 标准设计语言（2026-12-24 定版）
 
 基于创始人品牌图定版：波浪 M（创造）+ 星芒（灵感）+ 圆 O（物质/玩偶）+ 米欧圆润粗体。
-口号：让想象力拥有真实的形状 · IMAGINATION BECOMES OBJECT.
+口号：让创意成为独特作品 · CREATIVITY MADE PERSONAL.（2026-12-25 品牌手册 2027 定版，取代旧口号「让想象力拥有真实的形状」）
 
 ## 文件
 - `MIOO-logo-primary.svg` 主 Logo 横版（默认，紫蓝渐变 + 米欧）
